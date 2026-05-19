@@ -1,0 +1,2 @@
+cd C:\Users\G\Desktop\EMSI\PFA\ParcInfo_FULL\parc-informatique-backend
+mvnd spring-boot:run

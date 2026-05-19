@@ -1,0 +1,28 @@
+# ── Maven ──────────────────────────────
+target/
+*.class
+*.jar
+*.war
+
+# ── IDE ────────────────────────────────
+.idea/
+*.iml
+.vscode/
+*.suo
+*.user
+.classpath
+.project
+.settings/
+
+# ── OS ─────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ───────────────────────────────
+*.log
+logs/
+
+# ── Local config (override per machine) ─
+# Uncomment if you want to protect credentials:
+# src/main/resources/application-local.properties

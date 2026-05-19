@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParcInfo — Gestion du Parc Informatique</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b12;
+  --surface: #0e1119;
+  --surface2: #141820;
+  --surface3: #1a1f2e;
+  --border: #1e2436;
+  --border2: #252d3f;
+  --accent: #4f8eff;
+  --accent2: #00d4c8;
+  --accent3: #a78bfa;
+  --green: #22d3a0;
+  --orange: #f5a623;
+  --red: #ff5f6d;
+  --text: #e2e8f8;
+  --text2: #a8b4cc;
+  --muted: #5a6580;
+  --sidebar-w: 248px;
+  --topbar-h: 58px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ── LOGIN ── */
+#loginOverlay {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-card {
+  width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 44px 40px;
+  position: relative;
+  overflow: hidden;
+}
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: -80px; left: -80px;
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(79,142,255,.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.login-card::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; right: -80px;
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(167,139,250,.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.login-logo {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 32px;
+}
+.login-logo-mark {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.login-logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; }
+.login-logo-sub { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+.login-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 26px; margin-bottom: 6px; }
+.login-sub { font-size: 13px; color: var(--text2); margin-bottom: 28px; }
+.login-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
+.login-input {
+  width: 100%; background: var(--surface2);
+  border: 1px solid var(--border2); border-radius: 10px;
+  padding: 11px 14px; color: var(--text); font-size: 14px;
+  font-family: 'Outfit', sans-serif; outline: none; transition: border-color .15s;
+  margin-bottom: 16px;
+}
+.login-input:focus { border-color: var(--accent); }
+.login-btn {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  color: #fff; border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 600; font-family: 'Outfit', sans-serif;
+  cursor: pointer; margin-top: 4px;
+  transition: opacity .15s, transform .1s;
+}
+.login-btn:hover { opacity: .9; transform: translateY(-1px); }
+.login-hint { font-size: 12px; color: var(--muted); margin-top: 16px; text-align: center; font-family: 'JetBrains Mono', monospace; }
+.login-error { font-size: 13px; color: var(--red); margin-bottom: 12px; display: none; background: rgba(255,95,109,.08); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,95,109,.2); }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 100;
+}
+.logo {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.logo-mark {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 18px; letter-spacing: -0.5px;
+}
+.logo-sub { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+.nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+.nav-section-label {
+  font-size: 9px; font-weight: 600; color: var(--muted);
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 14px 18px 5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 18px;
+  cursor: pointer; transition: all .15s;
+  font-size: 13.5px; color: var(--text2);
+  border-left: 2px solid transparent;
+  user-select: none; position: relative;
+}
+.nav-item:hover { color: var(--text); background: var(--surface2); }
+.nav-item.active {
+  color: var(--text);
+  border-left-color: var(--accent);
+  background: rgba(79,142,255,.07);
+}
+.nav-item.active .nav-icon { color: var(--accent); }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; }
+.nav-badge {
+  margin-left: auto;
+  background: rgba(79,142,255,.15);
+  color: var(--accent);
+  font-size: 10px; padding: 2px 7px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid rgba(79,142,255,.2);
+}
+.nav-badge.orange { background: rgba(245,166,35,.15); color: var(--orange); border-color: rgba(245,166,35,.2); }
+.nav-badge.red { background: rgba(255,95,109,.15); color: var(--red); border-color: rgba(255,95,109,.2); }
+
+.sidebar-footer {
+  border-top: 1px solid var(--border);
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; font-family: 'Syne', sans-serif;
+  flex-shrink: 0;
+}
+.user-info .name { font-size: 13px; font-weight: 500; }
+.user-info .role { font-size: 10px; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+.logout-btn {
+  margin-left: auto; background: none; border: none;
+  color: var(--muted); font-size: 14px; cursor: pointer;
+  padding: 4px; border-radius: 6px; transition: color .15s;
+}
+.logout-btn:hover { color: var(--red); }
+
+/* ── MAIN ── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1; height: 100vh;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.topbar {
+  height: var(--topbar-h);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 24px; gap: 12px;
+  background: var(--surface); flex-shrink: 0;
+}
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700; font-size: 16px;
+}
+.page-breadcrumb {
+  font-size: 12px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-left: 4px;
+}
+.topbar-spacer { flex: 1; }
+.search-box {
+  display: flex; align-items: center;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 9px; padding: 7px 12px; gap: 8px; width: 230px;
+  transition: border-color .15s;
+}
+.search-box:focus-within { border-color: var(--accent); }
+.search-box input {
+  background: none; border: none; outline: none;
+  color: var(--text); font-size: 13px; width: 100%;
+  font-family: 'Outfit', sans-serif;
+}
+.search-box input::placeholder { color: var(--muted); }
+.search-icon { color: var(--muted); font-size: 13px; }
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 7px 16px; border-radius: 9px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: none; transition: all .15s;
+  font-family: 'Outfit', sans-serif;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #3a7aff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(79,142,255,.25); }
+.btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: rgba(255,95,109,.15); color: var(--red); border: 1px solid rgba(255,95,109,.2); }
+.btn-danger:hover { background: var(--red); color: #fff; }
+.btn-success { background: rgba(34,211,160,.15); color: var(--green); border: 1px solid rgba(34,211,160,.2); }
+.btn-success:hover { background: var(--green); color: #fff; }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+.btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+/* ── CONTENT ── */
+.content { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+/* ── PAGES ── */
+.page { display: none; }
+.page.active { display: block; animation: fadein 0.22s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ── KPI GRID ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px; margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px; position: relative; overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+.kpi-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+.kpi-card .glow {
+  position: absolute; top: -40px; right: -40px;
+  width: 120px; height: 120px;
+  border-radius: 50%; opacity: 0.12;
+}
+.kpi-card.blue .glow { background: var(--accent); }
+.kpi-card.green .glow { background: var(--green); }
+.kpi-card.orange .glow { background: var(--orange); }
+.kpi-card.purple .glow { background: var(--accent3); }
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.kpi-card.blue::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.kpi-card.green::before { background: linear-gradient(90deg, var(--green), #16a34a); }
+.kpi-card.orange::before { background: linear-gradient(90deg, var(--orange), #ef4444); }
+.kpi-card.purple::before { background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+.kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; font-family: 'JetBrains Mono', monospace; }
+.kpi-value { font-family: 'Syne', sans-serif; font-size: 38px; font-weight: 800; margin: 6px 0 4px; line-height: 1; }
+.kpi-card.blue .kpi-value { color: var(--accent); }
+.kpi-card.green .kpi-value { color: var(--green); }
+.kpi-card.orange .kpi-value { color: var(--orange); }
+.kpi-card.purple .kpi-value { color: var(--accent3); }
+.kpi-sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.kpi-icon { position: absolute; right: 18px; bottom: 16px; font-size: 32px; opacity: 0.08; }
+
+/* ── SECTION ── */
+.section-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+.card-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; flex: 1; }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left; padding: 10px 16px;
+  font-size: 10px; font-weight: 500; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1.2px;
+  background: var(--surface2);
+  font-family: 'JetBrains Mono', monospace;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+  color: var(--text); vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.mono { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+
+/* ── BADGES ── */
+.badge {
+  padding: 3px 9px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 500;
+  font-family: 'JetBrains Mono', monospace;
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid;
+}
+.badge-available { background: rgba(34,211,160,.1); color: var(--green); border-color: rgba(34,211,160,.2); }
+.badge-assigned { background: rgba(79,142,255,.1); color: var(--accent); border-color: rgba(79,142,255,.2); }
+.badge-maintenance { background: rgba(245,166,35,.1); color: var(--orange); border-color: rgba(245,166,35,.2); }
+.badge-out { background: rgba(255,95,109,.1); color: var(--red); border-color: rgba(255,95,109,.2); }
+.badge-active { background: rgba(34,211,160,.1); color: var(--green); border-color: rgba(34,211,160,.2); }
+.badge-returned { background: rgba(90,101,128,.1); color: var(--muted); border-color: rgba(90,101,128,.2); }
+.badge-open { background: rgba(255,95,109,.1); color: var(--red); border-color: rgba(255,95,109,.2); }
+.badge-progress { background: rgba(245,166,35,.1); color: var(--orange); border-color: rgba(245,166,35,.2); }
+.badge-resolved { background: rgba(34,211,160,.1); color: var(--green); border-color: rgba(34,211,160,.2); }
+.badge-admin { background: rgba(167,139,250,.1); color: var(--accent3); border-color: rgba(167,139,250,.2); }
+.badge-gestionnaire { background: rgba(79,142,255,.1); color: var(--accent); border-color: rgba(79,142,255,.2); }
+.badge-technicien { background: rgba(0,212,200,.1); color: var(--accent2); border-color: rgba(0,212,200,.2); }
+.badge-beneficiaire { background: rgba(245,166,35,.1); color: var(--orange); border-color: rgba(245,166,35,.2); }
+.pulse { animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:.5; } }
+
+/* ── BAR CHART ── */
+.bar-chart { padding: 4px 0; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+.bar-label { width: 110px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.bar-track { flex: 1; background: var(--surface3); border-radius: 6px; height: 7px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s cubic-bezier(.4,0,.2,1); }
+.bar-val { width: 28px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+
+/* ── ACTIVITY ── */
+.activity-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.activity-item:last-child { border-bottom: none; }
+.activity-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.activity-text { font-size: 13px; line-height: 1.4; }
+.activity-time { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+
+/* ── ALERTS ── */
+.alert { padding: 10px 14px; border-radius: 9px; font-size: 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.alert-warning { background: rgba(245,166,35,.08); color: var(--orange); border: 1px solid rgba(245,166,35,.15); }
+.alert-danger { background: rgba(255,95,109,.08); color: var(--red); border: 1px solid rgba(255,95,109,.15); }
+.alert-info { background: rgba(79,142,255,.08); color: var(--accent); border: 1px solid rgba(79,142,255,.15); }
+
+/* ── FILTER BAR ── */
+.filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.filter-bar .form-control { width: auto; min-width: 160px; }
+.filter-bar .search-inline {
+  display: flex; align-items: center;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 9px; padding: 7px 12px; gap: 8px;
+}
+.filter-bar .search-inline input { background: none; border: none; outline: none; color: var(--text); font-size: 13px; font-family: 'Outfit', sans-serif; width: 160px; }
+
+/* ── FORMS ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { margin-bottom: 0; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.8px; }
+.form-control {
+  width: 100%; background: var(--surface2);
+  border: 1px solid var(--border2); border-radius: 9px;
+  padding: 9px 12px; color: var(--text);
+  font-size: 13px; font-family: 'Outfit', sans-serif;
+  outline: none; transition: border-color .15s;
+}
+.form-control:focus { border-color: var(--accent); }
+.form-control option { background: var(--surface2); }
+textarea.form-control { resize: vertical; min-height: 72px; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(6px);
+  z-index: 1000; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 18px; width: 580px; max-width: 96vw;
+  max-height: 92vh; overflow-y: auto;
+  animation: popIn .22s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn { from { opacity: 0; transform: scale(0.93); } to { opacity: 1; transform: none; } }
+.modal-header {
+  padding: 20px 24px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; position: sticky; top: 0; background: var(--surface); z-index: 1;
+}
+.modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; flex: 1; }
+.close-btn {
+  background: var(--surface2); border: 1px solid var(--border2);
+  color: var(--text2); width: 30px; height: 30px; border-radius: 8px;
+  cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.close-btn:hover { background: rgba(255,95,109,.15); border-color: var(--red); color: var(--red); }
+.modal-body { padding: 20px 24px; display: grid; gap: 14px; }
+.modal-footer {
+  padding: 16px 24px; border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 11px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; min-width: 280px; max-width: 360px;
+  animation: slideUp .25s ease; box-shadow: 0 8px 32px rgba(0,0,0,.4);
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.toast.success { border-color: rgba(34,211,160,.2); }
+.toast.error { border-color: rgba(255,95,109,.2); }
+.toast.info { border-color: rgba(79,142,255,.2); }
+.toast-icon { font-size: 16px; flex-shrink: 0; }
+
+/* ── DONUT ── */
+.donut-wrap { display: flex; align-items: center; gap: 24px; padding: 8px 0; }
+.donut-legend { flex: 1; }
+.legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12.5px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* ── DETAIL ROWS ── */
+.detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.detail-row:last-child { border-bottom: none; }
+.detail-key { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: .3; }
+.empty-state p { font-size: 14px; }
+
+/* ── STATS PAGE SPECIFIC ── */
+.stats-mini-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.mini-stat { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid var(--border); text-align: center; }
+.mini-stat .val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px; }
+.mini-stat .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── INLINE EDIT ── */
+.equip-code { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--accent); }
+.actions-cell { display: flex; gap: 5px; flex-wrap: wrap; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) {
+  .kpi-grid { grid-template-columns: repeat(2,1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { display: none; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── REFERENTIAL TABS ── */
+.ref-tabs { display:flex; gap:8px; margin-bottom:16px; }
+.ref-tab {
+  padding:8px 18px; background:var(--surface); border:1px solid var(--border2);
+  border-radius:8px; color:var(--text2); font-size:13px; cursor:pointer;
+  font-family:'Outfit',sans-serif; transition:all .15s;
+}
+.ref-tab:hover { color:var(--text); border-color:var(--border2); }
+.ref-tab.active { background:rgba(79,142,255,.12); color:var(--accent); border-color:var(--accent); }
+.ref-panel { display:none; }
+.ref-panel.active { display:block; }
+
+/* ── PAGINATION ── */
+.pagination { display:flex; align-items:center; gap:6px; padding:12px 16px; justify-content:flex-end; border-top:1px solid var(--border); }
+.page-btn {
+  padding:5px 12px; background:var(--surface2); border:1px solid var(--border2);
+  border-radius:6px; color:var(--text2); font-size:12px; cursor:pointer;
+  font-family:'JetBrains Mono',monospace; transition:all .15s;
+}
+.page-btn:hover { color:var(--text); border-color:var(--accent); }
+.page-btn.active { background:rgba(79,142,255,.15); color:var(--accent); border-color:var(--accent); }
+.page-btn:disabled { opacity:.4; cursor:not-allowed; }
+.page-info { font-size:11px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin:0 8px; }
+
+/* ── EXPORT BUTTONS ── */
+.export-bar { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+.btn-export {
+  padding:7px 14px; background:var(--surface2); border:1px solid var(--border2);
+  border-radius:8px; color:var(--text2); font-size:12px; cursor:pointer;
+  font-family:'Outfit',sans-serif; transition:all .15s; display:flex; align-items:center; gap:6px;
+}
+.btn-export:hover { color:var(--text); border-color:var(--accent2); }
+.btn-export.pdf:hover { border-color:var(--red); color:var(--red); }
+.btn-export.excel:hover { border-color:var(--green); color:var(--green); }
+
+/* ── CHANGE PASSWORD MODAL ── */
+.pwd-strength { height:3px; border-radius:2px; margin-top:4px; transition:all .3s; }
+</style>
+</head>
+<body>
+
+<!-- ────────────── LOGIN ────────────── -->
+<div id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-mark">🖥️</div>
+      <div>
+        <div class="login-logo-text">ParcInfo</div>
+        <div class="login-logo-sub">v2.0 · Gestion du Parc</div>
+      </div>
+    </div>
+    <div class="login-title">Connexion</div>
+    <div class="login-sub">Accédez à votre espace de gestion</div>
+    <div id="loginError" class="login-error">❌ Identifiants incorrects.</div>
+    <label class="login-label">Adresse e-mail</label>
+    <input class="login-input" id="loginEmail" type="email" placeholder="admin@parc.local" >
+    <label class="login-label">Mot de passe</label>
+    <input class="login-input" id="loginPass" type="password" placeholder="••••••••" >
+    <button class="login-btn" onclick="doLogin()">Se connecter →</button>
+    <div class="login-hint">admin@parc.local / Admin@1234</div>
+  </div>
+</div>
+
+<!-- ────────────── SIDEBAR ────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🖥️</div>
+    <div>
+      <div class="logo-mark">ParcInfo</div>
+      <div class="logo-sub">Gestion du Parc</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section-label">Principal</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">📊</span> Tableau de bord</div>
+    <div class="nav-item" onclick="showPage('equipments',this)"><span class="nav-icon">💻</span> Équipements <span class="nav-badge" id="badgeEquip">0</span></div>
+    <div class="nav-item" onclick="showPage('assignments',this)"><span class="nav-icon">🔗</span> Affectations <span class="nav-badge" id="badgeAssign">0</span></div>
+    <div class="nav-section-label">Opérations</div>
+    <div class="nav-item" onclick="showPage('maintenance',this)"><span class="nav-icon">🔧</span> Maintenances <span class="nav-badge red" id="badgeMaint">0</span></div>
+    <div class="nav-item" onclick="showPage('history',this)"><span class="nav-icon">📋</span> Historique</div>
+    <div class="nav-section-label">Administration</div>
+    <div class="nav-item admin-only" onclick="showPage('users',this)"><span class="nav-icon">👥</span> Utilisateurs</div>
+    <div class="nav-item gest-only" onclick="showPage('categories',this)"><span class="nav-icon">🗂️</span> Référentiels</div>
+    <div class="nav-item" onclick="showPage('stats',this)"><span class="nav-icon">📈</span> Statistiques</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="avatar" id="sideAvatar">A</div>
+    <div class="user-info">
+      <div class="name" id="sideUser">Administrateur</div>
+      <div class="role" id="sideRole">ADMIN</div>
+    </div>
+    <button class="logout-btn" onclick="openModal('modalChangePwd')" title="Changer mot de passe" style="font-size:13px">🔑</button>
+    <button class="logout-btn" onclick="doLogout()" title="Déconnexion">⏻</button>
+  </div>
+</aside>
+
+<!-- ────────────── MAIN ────────────── -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Tableau de bord</div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="search-box">
+      <span class="search-icon">⌕</span>
+      <input type="text" placeholder="Recherche globale…" id="globalSearch" oninput="globalSearchFn(this.value)">
+    </div>
+    <button class="btn btn-primary" id="topAddBtn" onclick="handleTopAdd()">＋ Ajouter</button>
+  </div>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card blue"><div class="glow"></div><div class="kpi-label">Total équipements</div><div class="kpi-value" id="kpiTotal">0</div><div class="kpi-sub">Inventaire complet</div><div class="kpi-icon">💻</div></div>
+        <div class="kpi-card green"><div class="glow"></div><div class="kpi-label">Disponibles</div><div class="kpi-value" id="kpiAvail">0</div><div class="kpi-sub" id="kpiAvailPct">—</div><div class="kpi-icon">✅</div></div>
+        <div class="kpi-card orange"><div class="glow"></div><div class="kpi-label">Affectés</div><div class="kpi-value" id="kpiAssigned">0</div><div class="kpi-sub" id="kpiAssignPct">—</div><div class="kpi-icon">🔗</div></div>
+        <div class="kpi-card purple"><div class="glow"></div><div class="kpi-label">Maintenance</div><div class="kpi-value" id="kpiMaint">0</div><div class="kpi-sub pulse" id="kpiMaintOpen">—</div><div class="kpi-icon">🔧</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📦 Répartition par catégorie</div></div>
+          <div style="padding:16px 20px" id="dashCatChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🎯 Statut du parc</div></div>
+          <div style="padding:16px 20px">
+            <div class="donut-wrap">
+              <svg id="donutSvg" width="100" height="100" viewBox="0 0 100 100"></svg>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚡ Activité récente</div></div>
+          <div style="padding:4px 16px 12px" id="dashActivity"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-header"><div class="card-title">⚠️ Alertes système</div></div>
+            <div style="padding:14px" id="dashAlerts"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">📍 Par localisation</div></div>
+            <div style="padding:14px" id="dashLocations"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EQUIPMENTS ── -->
+    <div class="page" id="page-equipments">
+      <div class="export-bar">
+        <span style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace">Export :</span>
+        <button class="btn-export pdf" onclick="exportEquipPDF()">📄 PDF</button>
+        <button class="btn-export excel" onclick="exportEquipExcel()">📊 Excel</button>
+      </div>
+      <div class="filter-bar">
+        <select class="form-control" onchange="filterEquip(this.value,'status')" id="filterStatus">
+          <option value="">Tous statuts</option>
+          <option value="AVAILABLE">Disponible</option>
+          <option value="ASSIGNED">Affecté</option>
+          <option value="MAINTENANCE">Maintenance</option>
+          <option value="OUT_OF_SERVICE">Hors service</option>
+        </select>
+        <select class="form-control" onchange="filterEquip(this.value,'cat')" id="filterCat">
+          <option value="">Toutes catégories</option>
+        </select>
+        <div class="search-inline">
+          <span style="color:var(--muted)">⌕</span>
+          <input type="text" placeholder="Filtrer…" id="equipSearch" oninput="filterEquip(this.value,'search')">
+        </div>
+        <span id="equipCount" style="color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace;margin-left:auto"></span>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th>Code inventaire</th><th>Catégorie</th><th>Marque / Modèle</th><th>N° Série</th><th>Statut</th><th>État</th><th>Achat</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="equipTbody"></tbody>
+        </table>
+        <div class="pagination" id="equipPagination"></div>
+      </div>
+    </div>
+
+    <!-- ── ASSIGNMENTS ── -->
+    <div class="page" id="page-assignments">
+      <div class="filter-bar">
+        <select class="form-control" onchange="filterAssign(this.value)">
+          <option value="">Tous statuts</option>
+          <option value="ACTIVE">Actives</option>
+          <option value="RETURNED">Restituées</option>
+        </select>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th>Équipement</th><th>Bénéficiaire</th><th>Service / Salle</th><th>Date affectation</th><th>Retour prévu</th><th>Statut</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="assignTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── MAINTENANCE ── -->
+    <div class="page" id="page-maintenance">
+      <div class="filter-bar">
+        <select class="form-control" onchange="filterMaint(this.value)">
+          <option value="">Tous statuts</option>
+          <option value="OPEN">Ouverte</option>
+          <option value="IN_PROGRESS">En cours</option>
+          <option value="RESOLVED">Résolue</option>
+        </select>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th>Équipement</th><th>Problème</th><th>Technicien</th><th>Début</th><th>Fin</th><th>Statut</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="maintTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── HISTORY ── -->
+    <div class="page" id="page-history">
+      <div class="filter-bar">
+        <select class="form-control" onchange="filterHistory(this.value)">
+          <option value="">Toutes actions</option>
+          <option value="AFFECTATION">Affectation</option>
+          <option value="RESTITUTION">Restitution</option>
+          <option value="MAINTENANCE_OUVERTE">Maint. ouverte</option>
+          <option value="MAINTENANCE_CLOTUREE">Maint. clôturée</option>
+          <option value="CREATION">Création</option>
+        </select>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Date</th><th>Action</th><th>Équipement</th><th>Effectué par</th><th>Détails</th></tr></thead>
+          <tbody id="histTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS ── -->
+    <div class="page" id="page-users">
+      <div class="card">
+        <table>
+          <thead><tr><th>Nom complet</th><th>Email</th><th>Rôle</th><th>Statut</th><th>Équipements</th><th>Actions</th></tr></thead>
+          <tbody id="userTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── REFERENTIELS ── -->
+    <div class="page" id="page-categories">
+      <div class="ref-tabs">
+        <button class="ref-tab active" onclick="switchRefTab('cat',this)">🗂️ Catégories</button>
+        <button class="ref-tab" onclick="switchRefTab('sup',this)">🏭 Fournisseurs</button>
+        <button class="ref-tab" onclick="switchRefTab('svc',this)">🏢 Services</button>
+        <button class="ref-tab" onclick="switchRefTab('room',this)">📍 Salles</button>
+      </div>
+      <!-- Categories -->
+      <div class="ref-panel active" id="refPanel-cat">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🗂️ Catégories d'équipements</div>
+            <button class="btn btn-primary btn-xs gest-only" onclick="openModal('modalCat')">＋ Ajouter</button></div>
+          <table><thead><tr><th>Nom</th><th>Description</th><th>Équipements</th><th>Disponibles</th><th class="gest-only">Actions</th></tr></thead>
+          <tbody id="catTbody"></tbody></table>
+        </div>
+      </div>
+      <!-- Suppliers -->
+      <div class="ref-panel" id="refPanel-sup">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🏭 Fournisseurs</div>
+            <button class="btn btn-primary btn-xs gest-only" onclick="openModal('modalSupplier')">＋ Ajouter</button></div>
+          <table><thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Adresse</th><th class="gest-only">Actions</th></tr></thead>
+          <tbody id="supTbody"></tbody></table>
+        </div>
+      </div>
+      <!-- Services -->
+      <div class="ref-panel" id="refPanel-svc">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🏢 Services</div>
+            <button class="btn btn-primary btn-xs gest-only" onclick="openModal('modalService')">＋ Ajouter</button></div>
+          <table><thead><tr><th>Nom du service</th><th>Utilisateurs</th><th class="gest-only">Actions</th></tr></thead>
+          <tbody id="svcTbody"></tbody></table>
+        </div>
+      </div>
+      <!-- Rooms -->
+      <div class="ref-panel" id="refPanel-room">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📍 Salles / Bureaux</div>
+            <button class="btn btn-primary btn-xs gest-only" onclick="openModal('modalRoom')">＋ Ajouter</button></div>
+          <table><thead><tr><th>Nom</th><th>Localisation</th><th>Équipements affectés</th><th class="gest-only">Actions</th></tr></thead>
+          <tbody id="roomTbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STATS ── -->
+    <div class="page" id="page-stats">
+      <div class="kpi-grid" style="margin-bottom:20px">
+        <div class="kpi-card blue"><div class="glow"></div><div class="kpi-label">Total opérations</div><div class="kpi-value" id="sTotalOps">0</div><div class="kpi-sub">Historique complet</div><div class="kpi-icon">📦</div></div>
+        <div class="kpi-card green"><div class="glow"></div><div class="kpi-label">Affectations actives</div><div class="kpi-value" id="sActiveAssign">0</div><div class="kpi-sub">En cours</div><div class="kpi-icon">🔗</div></div>
+        <div class="kpi-card orange"><div class="glow"></div><div class="kpi-label">Maintenances</div><div class="kpi-value" id="sTotalMaint">0</div><div class="kpi-sub" id="sOpenMaint">Dont X en cours</div><div class="kpi-icon">🔧</div></div>
+        <div class="kpi-card purple"><div class="glow"></div><div class="kpi-label">Restitutions</div><div class="kpi-value" id="sTotalReturn">0</div><div class="kpi-sub">Total retours</div><div class="kpi-icon">🔁</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 Distribution par état</div></div>
+          <div style="padding:16px 20px" id="statsConditionChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🏆 Top équipements en maintenance</div></div>
+          <div style="padding:16px 20px" id="statsTopMaint"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ─────────────── MODALS ─────────────── -->
+
+<!-- Équipement -->
+<div class="modal-overlay" id="modalEquip">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="equipModalTitle">Ajouter un équipement</div>
+      <button class="close-btn" onclick="closeModal('modalEquip')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Code inventaire *</label><input class="form-control" id="eCode" placeholder="PC-INV-0025"></div>
+        <div class="form-group"><label class="form-label">N° de série</label><input class="form-control" id="eSerial" placeholder="SN123456"></div>
+        <div class="form-group"><label class="form-label">Catégorie *</label>
+          <select class="form-control" id="eCat"><option value="">— Choisir —</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Marque</label><input class="form-control" id="eBrand" placeholder="Dell, HP, Lenovo…"></div>
+        <div class="form-group"><label class="form-label">Modèle</label><input class="form-control" id="eModel" placeholder="OptiPlex 7090"></div>
+        <div class="form-group"><label class="form-label">Fournisseur</label>
+          <select class="form-control" id="eSupplier"><option value="">— Fournisseur —</option></select></div>
+        <div class="form-group"><label class="form-label">Date d'achat</label><input class="form-control" type="date" id="ePurchase"></div>
+        <div class="form-group"><label class="form-label">Fin de garantie</label><input class="form-control" type="date" id="eWarranty"></div>
+        <div class="form-group"><label class="form-label">État</label>
+          <select class="form-control" id="eCondition">
+            <option value="Bon">Bon</option><option value="Usagé">Usagé</option><option value="Défaillant">Défaillant</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Statut</label>
+          <select class="form-control" id="eStatus">
+            <option value="AVAILABLE">AVAILABLE</option><option value="ASSIGNED">ASSIGNED</option>
+            <option value="MAINTENANCE">MAINTENANCE</option><option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
+          </select>
+        </div>
+        <div class="form-group full"><label class="form-label">Commentaire</label><textarea class="form-control" id="eComment" placeholder="Observations…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalEquip')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveEquip()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Affectation -->
+<div class="modal-overlay" id="modalAssign">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouvelle affectation</div>
+      <button class="close-btn" onclick="closeModal('modalAssign')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Équipement disponible *</label><select class="form-control" id="aEquip"></select></div>
+        <div class="form-group"><label class="form-label">Bénéficiaire *</label><select class="form-control" id="aUser"></select></div>
+        <div class="form-group"><label class="form-label">Service</label>
+          <select class="form-control" id="aService"><option value="">— Service —</option></select></div>
+        <div class="form-group"><label class="form-label">Salle / Bureau</label>
+          <select class="form-control" id="aRoom"><option value="">— Salle —</option></select></div>
+        <div class="form-group"><label class="form-label">Date affectation *</label><input class="form-control" type="date" id="aDate"></div>
+        <div class="form-group"><label class="form-label">Retour prévu</label><input class="form-control" type="date" id="aReturn"></div>
+        <div class="form-group full"><label class="form-label">Observations</label><textarea class="form-control" id="aObs" placeholder="Notes…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalAssign')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveAssign()">🔗 Affecter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Maintenance -->
+<div class="modal-overlay" id="modalMaint">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Déclarer une maintenance</div>
+      <button class="close-btn" onclick="closeModal('modalMaint')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Équipement *</label><select class="form-control" id="mEquip"></select></div>
+        <div class="form-group"><label class="form-label">Technicien</label><select class="form-control" id="mTech"></select></div>
+        <div class="form-group full"><label class="form-label">Description du problème *</label><textarea class="form-control" id="mProblem" placeholder="Décrivez la panne ou l'anomalie…"></textarea></div>
+        <div class="form-group"><label class="form-label">Date début *</label><input class="form-control" type="date" id="mStart"></div>
+        <div class="form-group"><label class="form-label">Date fin estimée</label><input class="form-control" type="date" id="mEnd"></div>
+        <div class="form-group"><label class="form-label">Statut</label>
+          <select class="form-control" id="mStatus">
+            <option value="OPEN">OPEN</option><option value="IN_PROGRESS">IN_PROGRESS</option><option value="RESOLVED">RESOLVED</option>
+          </select>
+        </div>
+        <div class="form-group full"><label class="form-label">Solution appliquée</label><textarea class="form-control" id="mSolution" placeholder="Solution…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalMaint')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveMaint()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clôture maintenance -->
+<div class="modal-overlay" id="modalClose">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title">✅ Clôturer la maintenance</div>
+      <button class="close-btn" onclick="closeModal('modalClose')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group full"><label class="form-label">Solution appliquée *</label><textarea class="form-control" id="closeSolution" placeholder="Décrivez la solution…" style="min-height:100px"></textarea></div>
+      <div class="form-group full"><label class="form-label">État final du matériel</label>
+        <select class="form-control" id="closeCondition"><option value="Bon">Bon</option><option value="Usagé">Usagé</option><option value="Défaillant">Défaillant - Hors service</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalClose')">Annuler</button>
+      <button class="btn btn-success" onclick="confirmClose()">✅ Clôturer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Utilisateur -->
+<div class="modal-overlay" id="modalUser">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ajouter un utilisateur</div>
+      <button class="close-btn" onclick="closeModal('modalUser')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Nom complet *</label><input class="form-control" id="uName" placeholder="Prénom Nom"></div>
+        <div class="form-group"><label class="form-label">Email *</label><input class="form-control" id="uEmail" type="email" placeholder="email@example.com"></div>
+        <div class="form-group"><label class="form-label">Mot de passe *</label><input class="form-control" type="password" id="uPass" placeholder="••••••••"></div>
+        <div class="form-group"><label class="form-label">Rôle *</label>
+          <select class="form-control" id="uRole">
+            <option value="ADMIN">ADMIN</option>
+            <option value="GESTIONNAIRE">GESTIONNAIRE</option>
+            <option value="TECHNICIEN">TECHNICIEN</option>
+            <option value="BENEFICIAIRE" selected>BENEFICIAIRE</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Statut</label>
+          <select class="form-control" id="uStatus"><option value="1">Actif</option><option value="0">Inactif</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalUser')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveUser()">💾 Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Catégorie -->
+<div class="modal-overlay" id="modalCat">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title">Ajouter une catégorie</div>
+      <button class="close-btn" onclick="closeModal('modalCat')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nom *</label><input class="form-control" id="cName" placeholder="Ordinateur, Écran…"></div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" id="cDesc" placeholder="Description de la catégorie…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalCat')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveCat()">💾 Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Détail -->
+<div class="modal-overlay" id="modalDetail">
+  <div class="modal" style="width:500px">
+    <div class="modal-header">
+      <div class="modal-title" id="detailTitle">Détail équipement</div>
+      <button class="close-btn" onclick="closeModal('modalDetail')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody" style="grid:none;display:block"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalDetail')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Fournisseur -->
+<div class="modal-overlay" id="modalSupplier">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="supModalTitle">Ajouter un fournisseur</div>
+      <button class="close-btn" onclick="closeModal('modalSupplier')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Nom *</label><input class="form-control" id="supName" placeholder="Nom du fournisseur"></div>
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control" id="supPhone" placeholder="+212 6xx xxx xxx"></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email" id="supEmail" placeholder="contact@fournisseur.ma"></div>
+        <div class="form-group full"><label class="form-label">Adresse</label><input class="form-control" id="supAddress" placeholder="Adresse complète"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalSupplier')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveSupplier()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Service -->
+<div class="modal-overlay" id="modalService">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title" id="svcModalTitle">Ajouter un service</div>
+      <button class="close-btn" onclick="closeModal('modalService')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nom du service *</label><input class="form-control" id="svcName" placeholder="Direction, RH, Informatique…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalService')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveService()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Salle -->
+<div class="modal-overlay" id="modalRoom">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title" id="roomModalTitle">Ajouter une salle</div>
+      <button class="close-btn" onclick="closeModal('modalRoom')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nom *</label><input class="form-control" id="roomName" placeholder="Salle 101, Bureau RH…"></div>
+      <div class="form-group"><label class="form-label">Localisation</label><input class="form-control" id="roomLocation" placeholder="Bâtiment A, 2ème étage…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalRoom')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveRoom()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Changer mot de passe -->
+<div class="modal-overlay" id="modalChangePwd">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title">🔑 Changer le mot de passe</div>
+      <button class="close-btn" onclick="closeModal('modalChangePwd')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nouveau mot de passe *</label>
+        <input class="form-control" type="password" id="newPwd1" placeholder="Min. 6 caractères" oninput="checkPwdStrength()">
+        <div class="pwd-strength" id="pwdStrengthBar"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Confirmer le mot de passe *</label>
+        <input class="form-control" type="password" id="newPwd2" placeholder="Répéter le mot de passe">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalChangePwd')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveChangePwd()">🔑 Modifier</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container" id="toastContainer"></div>
+
+
+<script>
+const API = 'http://localhost:8080/api';
+let token = localStorage.getItem('parc_token');
+let currentUser = null;
+let currentPage = 'dashboard';
+let editingId = null;
+let closingMaintId = null;
+
+// In-memory cache (loaded from API)
+let users = [];
+let categories = [];
+let suppliers = [];
+let services = [];
+let rooms = [];
+let equipments = [];
+let assignments = [];
+let maintenances = [];
+let historyLog = [];
+
+// ══════════════════════════════════════════
+// API HELPERS
+// ══════════════════════════════════════════
+let _loggingOut = false;
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  let res;
+  try {
+    res = await fetch(`${API}${path}`, { ...options, headers });
+  } catch(networkErr) {
+    throw new Error('Impossible de contacter le serveur. Vérifiez que le backend est démarré.');
+  }
+  if (res.status === 401) {
+    if (!_loggingOut && path !== '/auth/login') {
+      _loggingOut = true;
+      doLogout();
+      setTimeout(() => { _loggingOut = false; }, 500);
+    }
+    return null;
+  }
+  if (!res.ok) {
+    let errMsg = `HTTP ${res.status}`;
+    try {
+      const errBody = await res.json();
+      errMsg = errBody.message || errBody.error || errBody.detail || JSON.stringify(errBody);
+    } catch {
+      const txt = await res.text().catch(()=>'');
+      if (txt) errMsg = txt.length > 200 ? txt.slice(0,200)+'…' : txt;
+    }
+    throw new Error(errMsg);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// ══════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value.trim();
+  if (!email || !pass) { toast('Veuillez remplir tous les champs', 'error'); return; }
+  try {
+    const data = await api('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password: pass })
+    });
+    if (!data || !data.token) { toast('Email ou mot de passe incorrect', 'error'); return; }
+    token = data.token;
+    localStorage.setItem('parc_token', token);
+    currentUser = { id: data.id, fullName: data.fullName, email: data.email, role: data.role };
+    document.getElementById('loginOverlay').style.display = 'none';
+    await initApp();
+  } catch(e) {
+    toast('Erreur de connexion: ' + e.message, 'error');
+  }
+}
+
+function doLogout() {
+  token = null;
+  currentUser = null;
+  localStorage.removeItem('parc_token');
+  document.getElementById('loginOverlay').style.display = 'flex';
+}
+
+document.getElementById('loginEmail').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('loginPass').addEventListener('keydown',  e => { if(e.key==='Enter') doLogin(); });
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+// initApp defined below with role-based UI support ↓
+
+async function loadAllData() {
+  try {
+    const [eq, assign, maint, hist, usr, cats, sups, svcs, rms] = await Promise.all([
+      api('/equipments').catch(()=>[]),
+      api('/assignments').catch(()=>[]),
+      api('/maintenances').catch(()=>[]),
+      api('/history?limit=100').catch(()=>[]),
+      api('/users').catch(()=>[]),
+      api('/categories').catch(()=>[]),
+      api('/suppliers').catch(()=>[]),
+      api('/services').catch(()=>[]),
+      api('/rooms').catch(()=>[]),
+    ]);
+    equipments  = (eq      || []).map(mapEquipment);
+    assignments = (assign  || []).map(mapAssignment);
+    maintenances= (maint   || []).map(mapMaintenance);
+    historyLog  = (hist    || []).map(mapHistory);
+    users       = (usr     || []).map(mapUser);
+    categories  = (cats    || []).map(c => ({ id: c.id, name: c.name, description: c.description||'' }));
+    suppliers   = (sups    || []).map(s => ({ id: s.id, name: s.name, phone: s.phone||'', email: s.email||'', address: s.address||'' }));
+    services    = (svcs    || []).map(s => ({ id: s.id, name: s.name }));
+    rooms       = (rms     || []).map(r => ({ id: r.id, name: r.name, location: r.location||'' }));
+    populateCategoryDropdowns();
+  } catch(e) {
+    toast('Erreur chargement données: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════
+// DATA MAPPERS (API → frontend shape)
+// ══════════════════════════════════════════
+function mapEquipment(e) {
+  return {
+    id:        e.id,
+    code:      e.inventoryCode,
+    serial:    e.serialNumber || '',
+    brand:     e.brand        || '',
+    model:     e.model        || '',
+    category:  e.categoryName || '',
+    categoryId:e.categoryId   || null,
+    supplier:  e.supplierName || '',
+    supplierId:e.supplierId   || null,
+    purchase:  e.purchaseDate || '',
+    warranty:  e.warrantyDate || '',
+    status:    e.status,
+    condition: e.conditionState || '',
+    comment:   e.comment      || '',
+  };
+}
+function mapAssignment(a) {
+  return {
+    id:            a.id,
+    equipment_id:  a.equipmentId,
+    equipment_code:a.equipmentCode || '',
+    user_id:       a.userId,
+    user_name:     a.userName     || '',
+    service:       a.serviceName  || '',
+    serviceId:     a.serviceId    || null,
+    room:          a.roomName     || '',
+    roomId:        a.roomId       || null,
+    assigned_date: a.assignedDate || '',
+    return_date:   a.returnDate   || '',
+    status:        a.status,
+    observation:   a.observation  || '',
+  };
+}
+function mapMaintenance(m) {
+  return {
+    id:            m.id,
+    equipment_id:  m.equipmentId,
+    equipment_code:m.equipmentCode || '',
+    technician_id: m.technicianId  || null,
+    technician:    m.technicianName|| '',
+    problem:       m.problem,
+    solution:      m.solution      || '',
+    start_date:    m.startDate     || '',
+    end_date:      m.endDate       || '',
+    status:        m.status,
+  };
+}
+function mapHistory(h) {
+  return {
+    id:            h.id,
+    action:        h.action,
+    date:          h.actionDate    || '',
+    equipment_id:  h.equipmentId   || null,
+    equipment_code:h.equipmentCode || '',
+    user_id:       h.performedById || null,
+    user_name:     h.performedByName || '',
+    details:       h.details       || '',
+  };
+}
+function mapUser(u) {
+  return {
+    id:        u.id,
+    full_name: u.fullName,
+    email:     u.email,
+    role:      u.role || '',
+    roleId:    u.roleId || null,
+    status:    u.status ? 1 : 0,
+  };
+}
+
+// ══════════════════════════════════════════
+// BADGE / DISPLAY HELPERS
+// ══════════════════════════════════════════
+const pageTitles = {
+  dashboard:'Tableau de bord', equipments:'Équipements',
+  assignments:'Affectations', maintenance:'Maintenance',
+  history:'Historique', users:'Utilisateurs',
+  categories:'Référentiels', stats:'Statistiques'
+};
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.closest('.nav-item').classList.add('active');
+  currentPage = id;
+  document.getElementById('pageTitle').textContent = pageTitles[id]||id;
+  if(id==='stats') renderStats();
+  if(id==='categories') renderCategories();
+}
+
+function updateBadges() {
+  document.getElementById('badgeMaint').textContent = maintenances.filter(m=>m.status!=='RESOLVED').length;
+}
+
+function statusBadge(s) {
+  const map = { AVAILABLE:['available','Disponible'], ASSIGNED:['assigned','Affecté'], MAINTENANCE:['maintenance','Maintenance'], OUT_OF_SERVICE:['out','Hors service'] };
+  const [cls,lbl] = map[s] || ['returned', s];
+  return `<span class="badge badge-${cls}">${lbl}</span>`;
+}
+function conditionBadge(c) {
+  const cls = c==='Bon'?'available':c==='Usagé'?'progress':'out';
+  return `<span class="badge badge-${cls}">${c||'—'}</span>`;
+}
+function maintBadge(s) {
+  const map = { OPEN:['open','⭕ Ouvert'], IN_PROGRESS:['progress','🔄 En cours'], RESOLVED:['resolved','✅ Résolu'] };
+  const [cls,lbl] = map[s] || ['returned',s];
+  return `<span class="badge badge-${cls}">${lbl}</span>`;
+}
+function assignBadge(s) {
+  return s==='ACTIVE'?'<span class="badge badge-assigned">Actif</span>':'<span class="badge badge-returned">Restitué</span>';
+}
+function roleBadge(r) {
+  const cls = { ADMIN:'admin', GESTIONNAIRE:'gestionnaire', TECHNICIEN:'technicien', BENEFICIAIRE:'beneficiaire' }[r] || 'returned';
+  return `<span class="badge badge-${cls}">${r}</span>`;
+}
+function warrantyAlert(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr), now = new Date(), diff = (d-now)/(1000*60*60*24);
+  if (diff < 0)   return '<span style="color:var(--red);font-size:11px">⚠ Expirée</span>';
+  if (diff < 90)  return '<span style="color:var(--orange);font-size:11px">⚠ Bientôt</span>';
+  return '';
+}
+
+// ══════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════
+function renderDashboard() {
+  const total    = equipments.length;
+  const avail    = equipments.filter(e=>e.status==='AVAILABLE').length;
+  const assigned = equipments.filter(e=>e.status==='ASSIGNED').length;
+  const maint    = equipments.filter(e=>e.status==='MAINTENANCE').length;
+  const pct = v => total ? Math.round(v/total*100)+'%' : '0%';
+
+  const setText = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
+  // Use API stats when available
+  const s = dashStats || {};
+  setText('kpiTotal',     s.totalEquipments  ?? total);
+  setText('kpiAvail',     s.available        ?? avail);
+  setText('kpiAvailPct',  pct(s.available    ?? avail) + ' du parc');
+  setText('kpiAssigned',  s.assigned         ?? assigned);
+  setText('kpiAssignPct', pct(s.assigned     ?? assigned) + ' du parc');
+  setText('kpiMaint',     s.maintenance      ?? maint);
+  const openMaint = maintenances.filter(m=>m.status!=='RESOLVED').length;
+  setText('kpiMaintOpen', (s.openMaintenances ?? openMaint) + ' ouvertes');
+
+  const catCounts = {};
+  equipments.forEach(e=>{ catCounts[e.category]=(catCounts[e.category]||0)+1; });
+  const maxC = Math.max(...Object.values(catCounts), 1);
+  const catChartEl = document.getElementById('dashCatChart');
+  if(catChartEl) catChartEl.innerHTML = Object.keys(catCounts).length ? '<div class="bar-chart">' +
+    Object.entries(catCounts).map(([k,v])=>`<div class="bar-row">
+      <div class="bar-label">${k||'—'}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${v/maxC*100}%"></div></div>
+      <div class="bar-val">${v}</div>
+    </div>`).join('') + '</div>' : '';
+
+  // Donut uses separate #donutSvg and #donutLegend
+  const donutSvgEl = document.getElementById('donutSvg');
+  const donutLegEl = document.getElementById('donutLegend');
+  if(donutSvgEl && donutLegEl && total > 0) {
+    const vals=[avail,assigned,maint,Math.max(0,total-avail-assigned-maint)];
+    const dcols=['var(--green)','var(--accent)','var(--orange)','var(--red)'];
+    const dlbls=['Disponible','Affecté','Maintenance','Hors service'];
+    const R=35,CX=50,CY=50,circ=2*Math.PI*R;
+    let doff=0,dpaths='';
+    vals.forEach((v,i)=>{ const d=(v/total)*circ; dpaths+=`<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${dcols[i]}" stroke-width="10" stroke-dasharray="${d} ${circ-d}" stroke-dashoffset="${-doff}" transform="rotate(-90 ${CX} ${CY})"/>`; doff+=d; });
+    donutSvgEl.innerHTML = dpaths+`<text x="50" y="54" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="bold">${total}</text>`;
+    donutLegEl.innerHTML = dlbls.map((l,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${dcols[i]}"></div>${l} (${vals[i]})</div>`).join('');
+  }
+
+  const sorted = [...historyLog].sort((a,b)=>b.id-a.id).slice(0,6);
+  const icons  = { AFFECTATION:'🔗', RESTITUTION:'✅', MAINTENANCE_OUVERTE:'🔧', MAINTENANCE_CLOTUREE:'🟢', CREATION:'➕', MODIFICATION:'✏️' };
+  const colors = { AFFECTATION:'rgba(79,142,255,.15)', RESTITUTION:'rgba(34,211,160,.15)', MAINTENANCE_OUVERTE:'rgba(245,166,35,.15)', MAINTENANCE_CLOTUREE:'rgba(34,211,160,.15)', CREATION:'rgba(167,139,250,.15)', MODIFICATION:'rgba(0,212,200,.15)' };
+  const actEl = document.getElementById('dashActivity');
+  if(actEl) actEl.innerHTML = sorted.map(h => {
+    const eq = equipments.find(e=>e.id===h.equipment_id);
+    return `<div class="activity-item">
+      <div class="activity-icon">${icons[h.action]||'📋'}</div>
+      <div>
+        <div class="activity-text">${h.action.replace(/_/g,' ')} — <span class="equip-code">${eq?.code||h.equipment_code||'—'}</span></div>
+        <div class="activity-time">${h.details||''} · ${h.user_name||'—'} · ${h.date}</div>
+      </div>
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px;padding:12px">Aucune activité récente</div>';
+
+  const expiredWarranty   = equipments.filter(e=>{ const d=new Date(e.warranty),n=new Date(); return e.warranty && (d-n)<90*24*60*60*1000; }).length;
+  const unassignedMaint   = maintenances.filter(m=>m.status!=='RESOLVED'&&!m.technician_id).length;
+  let alerts = '';
+  if(expiredWarranty) alerts += `<div class="alert alert-warning">⚠ <strong>${expiredWarranty}</strong> équipement(s) avec garantie expirée ou bientôt expirée</div>`;
+  if(unassignedMaint) alerts += `<div class="alert alert-warning">🔧 <strong>${unassignedMaint}</strong> maintenance(s) sans technicien assigné</div>`;
+  const alertEl = document.getElementById('dashAlerts');
+  if(alertEl) alertEl.innerHTML = alerts || '<div style="color:var(--muted);font-size:13px">Aucune alerte</div>';
+
+  const roomMap = {}; assignments.filter(a=>a.status==='ACTIVE').forEach(a=>{ if(a.room) roomMap[a.room]=(roomMap[a.room]||0)+1; });
+  const maxR = Math.max(...Object.values(roomMap),1);
+  const roomEl = document.getElementById('dashLocations');
+  if(roomEl) roomEl.innerHTML = Object.keys(roomMap).length ? '<div class="bar-chart">' +
+    Object.entries(roomMap).map(([k,v])=>`<div class="bar-row">
+      <div class="bar-label">${k||'—'}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${v/maxR*100}%;background:var(--accent3)"></div></div>
+      <div class="bar-val">${v}</div>
+    </div>`).join('') + '</div>' : '<div style="color:var(--muted);font-size:13px">Aucune affectation active</div>';
+}
+
+
+function renderDonut(values, colors, labels, counts) {
+  const total = values.reduce((a,b)=>a+b,0) || 1;
+  const R = 35, CX = 50, CY = 50;
+  const circ = 2*Math.PI*R;
+  let offset = 0;
+  let paths = '';
+  values.forEach((v,i) => {
+    const pct  = v/total;
+    const dash = pct*circ;
+    paths += `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${colors[i]}" stroke-width="10"
+      stroke-dasharray="${dash} ${circ-dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${CX} ${CY})"/>`;
+    offset += dash;
+  });
+  return `<svg viewBox="0 0 100 100" style="width:120px;height:120px">${paths}
+    <text x="50" y="54" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="bold">${total}</text></svg>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${labels.map((l,i)=>`<span style="font-size:11px;color:${colors[i]}">■ ${l} (${counts[i]})</span>`).join('')}</div>`;
+}
+
+// ══════════════════════════════════════════
+// EQUIPMENTS
+// ══════════════════════════════════════════
+let equipFilter = { search:'', status:'', category:'' };
+
+function filterEquip(val, type) { equipFilter[type] = val; renderEquipments(); }
+
+function renderEquipments(data) {
+  let list = data || equipments;
+  if(equipFilter.status)   list = list.filter(e=>e.status===equipFilter.status);
+  if(equipFilter.category) list = list.filter(e=>e.category===equipFilter.category);
+  if(equipFilter.search) {
+    const q = equipFilter.search.toLowerCase();
+    list = list.filter(e=>(e.code+e.brand+e.model+e.serial).toLowerCase().includes(q));
+  }
+  // Pagination
+  if (typeof equipPage === 'undefined') equipPage = 1;
+  const ps = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 15;
+  const totalCount = list.length;
+  const paged = list.slice((equipPage-1)*ps, equipPage*ps);
+  const tbody = document.getElementById('equipTbody');
+  const countEl = document.getElementById('equipCount');
+  if (countEl) countEl.textContent = `${totalCount} équipement(s)`;
+  // Columns: Code | Catégorie | Marque/Modèle | N°Série | Statut | État | Achat | Actions
+  tbody.innerHTML = paged.map(e => `<tr onclick="showEquipDetail(${e.id})" style="cursor:pointer">
+    <td><span class="equip-code">${e.code}</span></td>
+    <td>${e.category||'—'}</td>
+    <td><strong>${e.brand}</strong> ${e.model}</td>
+    <td class="mono" style="font-size:11px">${e.serial||'—'}</td>
+    <td>${statusBadge(e.status)}</td>
+    <td>${conditionBadge(e.condition)}</td>
+    <td class="mono" style="font-size:11px">${e.purchase||'—'} ${warrantyAlert(e.warranty)}</td>
+    <td><div class="actions-cell">
+      <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();editEquip(${e.id})">✏️</button>
+      <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();deleteEquip(${e.id})">🗑</button>
+    </div></td>
+  </tr>`).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:32px">Aucun équipement</td></tr>`;
+  if (typeof renderPagination === 'function') {
+    renderPagination('equipPagination', totalCount, equipPage, p=>{ equipPage=p; renderEquipments(); });
+  }
+}
+
+function populateCategoryDropdowns() {
+  const catOpts = categories.map(c=>`<option value="${c.name}">${c.name}</option>`).join('');
+  const eCatEl  = document.getElementById('eCat');
+  if(eCatEl) eCatEl.innerHTML = '<option value="">— Catégorie —</option>' + catOpts;
+  const filterCatEl = document.getElementById('filterCat');
+  if(filterCatEl) filterCatEl.innerHTML = '<option value="">Toutes catégories</option>' + catOpts;
+  // Suppliers
+  const supOpts = suppliers.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  const eSupEl  = document.getElementById('eSupplier');
+  if(eSupEl) eSupEl.innerHTML = '<option value="">— Fournisseur —</option>' + supOpts;
+}
+
+function editEquip(id) {
+  editingId = id;
+  const e = equipments.find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById('equipModalTitle').textContent = 'Modifier équipement';
+  document.getElementById('eCode').value      = e.code;
+  document.getElementById('eSerial').value    = e.serial;
+  document.getElementById('eBrand').value     = e.brand;
+  document.getElementById('eModel').value     = e.model;
+  document.getElementById('eCat').value       = e.category;
+  document.getElementById('eSupplier').value  = e.supplierId || '';
+  document.getElementById('ePurchase').value  = e.purchase;
+  document.getElementById('eWarranty').value  = e.warranty;
+  document.getElementById('eStatus').value    = e.status;
+  document.getElementById('eCondition').value = e.condition;
+  document.getElementById('eComment').value   = e.comment;
+  openModal('modalEquip');
+}
+
+async function saveEquip() {
+  const code = document.getElementById('eCode').value.trim();
+  const cat  = document.getElementById('eCat').value;
+  if(!code) { toast('Code inventaire requis','error'); return; }
+
+  // Find category id
+  const catObj = categories.find(c=>c.name===cat);
+  const supId  = document.getElementById('eSupplier').value;
+
+  const body = {
+    inventoryCode:  code,
+    serialNumber:   document.getElementById('eSerial').value.trim() || null,
+    brand:          document.getElementById('eBrand').value.trim(),
+    model:          document.getElementById('eModel').value.trim(),
+    categoryId:     catObj ? catObj.id : null,
+    supplierId:     supId ? parseInt(supId) : null,
+    purchaseDate:   document.getElementById('ePurchase').value || null,
+    warrantyDate:   document.getElementById('eWarranty').value || null,
+    status:         document.getElementById('eStatus').value,
+    conditionState: document.getElementById('eCondition').value,
+    comment:        document.getElementById('eComment').value.trim(),
+  };
+
+  try {
+    if(editingId) {
+      await api(`/equipments/${editingId}`, { method:'PUT', body:JSON.stringify(body) });
+      toast('Équipement modifié ✅','success');
+    } else {
+      await api('/equipments', { method:'POST', body:JSON.stringify(body) });
+      toast('Équipement créé ✅','success');
+    }
+    closeModal('modalEquip');
+    await loadAllData();
+    renderEquipments(); renderDashboard(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function deleteEquip(id) {
+  if(!confirm('Supprimer cet équipement ?')) return;
+  try {
+    await api(`/equipments/${id}`, { method:'DELETE' });
+    toast('Équipement supprimé','info');
+    await loadAllData();
+    renderEquipments(); renderDashboard(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+function showEquipDetail(id) {
+  const e       = equipments.find(x=>x.id===id);
+  if(!e) return;
+  const aff     = assignments.filter(a=>a.equipment_id===id);
+  const lastAff = aff.find(a=>a.status==='ACTIVE');
+  const usr     = lastAff ? users.find(u=>u.id===lastAff.user_id) : null;
+  document.getElementById('detailContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">CODE INVENTAIRE</div><span class="equip-code">${e.code}</span></div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">STATUT</div>${statusBadge(e.status)}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">MARQUE / MODÈLE</div><strong>${e.brand} ${e.model}</strong></div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">CATÉGORIE</div>${e.category||'—'}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">N° SÉRIE</div>${e.serial||'—'}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">FOURNISSEUR</div>${e.supplier||'—'}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">DATE ACHAT</div>${e.purchase||'—'}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">GARANTIE</div>${e.warranty||'—'} ${warrantyAlert(e.warranty)}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">ÉTAT</div>${conditionBadge(e.condition)}</div>
+      <div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">AFFECTÉ À</div>${usr?`<strong>${usr.full_name}</strong>`:'<span style="color:var(--muted)">Non affecté</span>'}</div>
+    </div>
+    ${e.comment?`<div style="color:var(--text2);font-size:13px;padding:10px;background:var(--surface3);border-radius:8px">${e.comment}</div>`:''}
+    <div style="margin-top:16px;font-size:12px;color:var(--muted)">${aff.length} affectation(s) au total</div>`;
+  openModal('modalDetail');
+}
+
+// ══════════════════════════════════════════
+// ASSIGNMENTS
+// ══════════════════════════════════════════
+let assignFilter = '';
+function filterAssign(v) { assignFilter=v; renderAssignments(); }
+
+function renderAssignments() {
+  let list = assignFilter ? assignments.filter(a=>a.status===assignFilter) : assignments;
+  const tbody = document.getElementById('assignTbody');
+  tbody.innerHTML = list.map(a => {
+    const eq  = equipments.find(e=>e.id===a.equipment_id);
+    const usr = users.find(u=>u.id===a.user_id);
+    return `<tr>
+      <td><span class="equip-code">${eq?.code||'—'}</span><br><span style="font-size:11px;color:var(--text2)">${eq?.brand||''} ${eq?.model||''}</span></td>
+      <td>${usr?`<strong>${usr.full_name}</strong><br><span style="font-size:11px;color:var(--text2)">${usr.email}</span>`:'—'}</td>
+      <td style="font-size:12px">${a.service||'—'}</td>
+      <td style="font-size:12px">${a.room||'—'}</td>
+      <td class="mono" style="font-size:11px">${a.assigned_date}</td>
+      <td>${assignBadge(a.status)}</td>
+      <td><div class="actions-cell">
+        ${a.status==='ACTIVE'?`<button class="btn btn-success btn-xs" onclick="returnAssign(${a.id})">↩ Restituer</button>`:''}
+        <button class="btn btn-danger btn-xs" onclick="deleteAssign(${a.id})">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Aucune affectation</td></tr>`;
+}
+
+async function returnAssign(id) {
+  if(!confirm('Confirmer la restitution ?')) return;
+  try {
+    await api(`/assignments/${id}/return`, { method:'POST' });
+    toast('Restitution enregistrée ✅','success');
+    await loadAllData();
+    renderAssignments(); renderEquipments(); renderDashboard(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function deleteAssign(id) {
+  if(!confirm('Supprimer cette affectation ?')) return;
+  try {
+    await api(`/assignments/${id}`, { method:'DELETE' });
+    toast('Affectation supprimée','info');
+    await loadAllData();
+    renderAssignments(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function saveAssign() {
+  const eId  = parseInt(document.getElementById('aEquip').value);
+  const uId  = parseInt(document.getElementById('aUser').value);
+  const date = document.getElementById('aDate').value;
+  if(!eId || !uId || !date) { toast('Champs obligatoires manquants','error'); return; }
+
+  const svcName  = document.getElementById('aService').value;
+  const roomName = document.getElementById('aRoom').value;
+  const svcObj   = services.find(s=>s.name===svcName);
+  const roomObj  = rooms.find(r=>r.name===roomName);
+
+  const body = {
+    equipmentId:  eId,
+    userId:       uId,
+    serviceId:    svcObj  ? svcObj.id  : null,
+    roomId:       roomObj ? roomObj.id : null,
+    assignedDate: date,
+    returnDate:   document.getElementById('aReturn').value || null,
+    observation:  document.getElementById('aObs').value,
+  };
+
+  try {
+    await api('/assignments', { method:'POST', body:JSON.stringify(body) });
+    toast('Affectation créée ✅','success');
+    closeModal('modalAssign');
+    await loadAllData();
+    renderAssignments(); renderEquipments(); renderDashboard(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════
+// MAINTENANCE
+// ══════════════════════════════════════════
+let maintFilter = '';
+function filterMaint(v) { maintFilter=v; renderMaintenance(); }
+
+function renderMaintenance() {
+  let list = maintFilter ? maintenances.filter(m=>m.status===maintFilter) : maintenances;
+  document.getElementById('badgeMaint').textContent = maintenances.filter(m=>m.status!=='RESOLVED').length;
+  const tbody = document.getElementById('maintTbody');
+  tbody.innerHTML = list.map(m => {
+    const eq   = equipments.find(e=>e.id===m.equipment_id);
+    const tech = users.find(u=>u.id===m.technician_id);
+    return `<tr>
+      <td><span class="equip-code">${eq?.code||'—'}</span><br><span style="font-size:11px;color:var(--text2)">${eq?.brand||''} ${eq?.model||''}</span></td>
+      <td style="max-width:200px;font-size:12px">${m.problem}</td>
+      <td>${tech?`<strong>${tech.full_name}</strong>`:'<span style="color:var(--muted)">Non assigné ⚠</span>'}</td>
+      <td class="mono" style="font-size:11px">${m.start_date}</td>
+      <td class="mono" style="font-size:11px">${m.end_date||'—'}</td>
+      <td>${maintBadge(m.status)}</td>
+      <td><div class="actions-cell">
+        ${m.status!=='RESOLVED'?`<button class="btn btn-success btn-xs" onclick="openCloseMaint(${m.id})">✓ Clôturer</button>`:''}
+        <button class="btn btn-danger btn-xs" onclick="deleteMaint(${m.id})">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Aucune maintenance</td></tr>`;
+}
+
+function openCloseMaint(id) {
+  closingMaintId = id;
+  document.getElementById('closeSolution').value  = '';
+  document.getElementById('closeCondition').value = 'Bon';
+  openModal('modalClose');
+}
+
+async function confirmClose() {
+  const sol  = document.getElementById('closeSolution').value.trim();
+  const cond = document.getElementById('closeCondition').value;
+  if(!sol) { toast('Veuillez décrire la solution','error'); return; }
+
+  const body = {
+    status:         cond === 'Défaillant - Hors service' ? 'OUT_OF_SERVICE' : 'RESOLVED',
+    solution:       sol,
+    endDate:        new Date().toISOString().split('T')[0],
+    conditionState: cond.replace(' - Hors service',''),
+  };
+
+  try {
+    await api(`/maintenances/${closingMaintId}`, { method:'PUT', body:JSON.stringify(body) });
+    toast('Maintenance clôturée ✅','success');
+    closeModal('modalClose');
+    await loadAllData();
+    renderMaintenance(); renderEquipments(); renderDashboard(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function deleteMaint(id) {
+  if(!confirm('Supprimer cette maintenance ?')) return;
+  try {
+    await api(`/maintenances/${id}`, { method:'DELETE' });
+    toast('Maintenance supprimée','info');
+    await loadAllData();
+    renderMaintenance(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function saveMaint() {
+  const eId     = parseInt(document.getElementById('mEquip').value);
+  const problem = document.getElementById('mProblem').value.trim();
+  const start   = document.getElementById('mStart').value;
+  if(!eId || !problem || !start) { toast('Champs obligatoires manquants','error'); return; }
+
+  const techId = document.getElementById('mTech').value;
+  const body = {
+    equipmentId:  eId,
+    technicianId: techId ? parseInt(techId) : null,
+    problem,
+    solution:     document.getElementById('mSolution').value,
+    startDate:    start,
+    endDate:      document.getElementById('mEnd').value || null,
+    status:       document.getElementById('mStatus').value,
+  };
+
+  try {
+    await api('/maintenances', { method:'POST', body:JSON.stringify(body) });
+    toast('Maintenance créée ✅','success');
+    closeModal('modalMaint');
+    await loadAllData();
+    renderMaintenance(); renderEquipments(); renderDashboard(); updateBadges();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════
+let histFilter = '';
+function filterHistory(v) { histFilter=v; renderHistory(); }
+
+function renderHistory() {
+  let list = [...historyLog].sort((a,b)=>b.id-a.id);
+  if(histFilter) list = list.filter(h=>h.action===histFilter);
+  const icons  = { AFFECTATION:'🔗', RESTITUTION:'✅', MAINTENANCE_OUVERTE:'🔧', MAINTENANCE_CLOTUREE:'🟢', CREATION:'➕', MODIFICATION:'✏️' };
+  const colors = { AFFECTATION:'var(--accent)', RESTITUTION:'var(--green)', MAINTENANCE_OUVERTE:'var(--orange)', MAINTENANCE_CLOTUREE:'var(--green)', CREATION:'var(--accent3)', MODIFICATION:'var(--accent2)' };
+  document.getElementById('histTbody').innerHTML = list.map(h => {
+    const eq  = equipments.find(e=>e.id===h.equipment_id);
+    const usr = users.find(u=>u.id===h.user_id);
+    return `<tr>
+      <td class="mono" style="font-size:11px">${h.date}</td>
+      <td><span style="color:${colors[h.action]||'var(--text2)'}">${icons[h.action]||'📋'}</span> <strong style="font-size:12px">${h.action}</strong></td>
+      <td><span class="equip-code">${eq?.code||'—'}</span></td>
+      <td>${usr?.full_name||'—'}</td>
+      <td style="color:var(--text2);font-size:12px;max-width:250px">${h.details}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">Aucun historique</td></tr>`;
+}
+
+// ══════════════════════════════════════════
+// USERS
+// ══════════════════════════════════════════
+function renderUsers() {
+  document.getElementById('userTbody').innerHTML = users.map(u => {
+    const count = assignments.filter(a=>a.user_id===u.id&&a.status==='ACTIVE').length;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;flex-shrink:0">${u.full_name[0]}</div>${u.full_name}</div></td>
+      <td class="mono" style="font-size:11px">${u.email}</td>
+      <td>${roleBadge(u.role)}</td>
+      <td>${u.status?'<span class="badge badge-active">● Actif</span>':'<span class="badge badge-returned">Inactif</span>'}</td>
+      <td><span class="badge badge-assigned">${count}</span></td>
+      <td><div class="actions-cell">
+        <button class="btn btn-ghost btn-xs" onclick="editUser(${u.id})">✏️</button>
+        <button class="btn btn-ghost btn-xs" onclick="toggleUser(${u.id})">${u.status?'⏸':'▶'}</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">Aucun utilisateur</td></tr>`;
+}
+
+async function toggleUser(id) {
+  try {
+    await api(`/users/${id}/toggle-status`, { method:'PATCH' });
+    await loadAllData();
+    renderUsers();
+    toast('Statut mis à jour','info');
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function deleteUser(id) {
+  if(!confirm('Supprimer cet utilisateur ?')) return;
+  try {
+    await api(`/users/${id}`, { method:'DELETE' });
+    toast('Utilisateur supprimé','info');
+    await loadAllData();
+    renderUsers();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+function editUser(id) {
+  const u = users.find(x=>x.id===id); if (!u) return;
+  editingId = id;
+  document.getElementById('uName').value  = u.full_name||'';
+  document.getElementById('uEmail').value = u.email||'';
+  document.getElementById('uPass').value  = '';  // Don't show password
+  document.getElementById('uRole').value  = u.role||'BENEFICIAIRE';
+  document.getElementById('uStatus').value = u.status ? '1' : '0';
+  document.querySelector('#modalUser .modal-title').textContent = 'Modifier l\'utilisateur';
+  openModal('modalUser');
+}
+
+async function saveUser() {
+  const name  = document.getElementById('uName').value.trim();
+  const email = document.getElementById('uEmail').value.trim();
+  const pass  = document.getElementById('uPass').value;
+  const role  = document.getElementById('uRole').value;
+  if(!name||!email||!pass) { toast('Champs obligatoires manquants','error'); return; }
+
+  // Find role id
+  const rolesData = await api('/users/roles');
+  const roleObj   = (rolesData||[]).find(r=>r.name===role);
+
+  const body = {
+    fullName: name,
+    email,
+    password: pass,
+    roleId:   roleObj ? roleObj.id : null,
+    status:   parseInt(document.getElementById('uStatus').value) === 1,
+  };
+
+  try {
+    if (editingId) {
+      await api(`/users/${editingId}`, { method:'PUT', body:JSON.stringify(body) });
+      toast('Utilisateur mis à jour ✅','success');
+    } else {
+      await api('/users', { method:'POST', body:JSON.stringify(body) });
+      toast('Utilisateur créé ✅','success');
+    }
+    editingId = null;
+    closeModal('modalUser');
+    document.querySelector('#modalUser .modal-title').textContent = 'Ajouter un utilisateur';
+    await loadAllData();
+    renderUsers();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════
+// CATEGORIES
+// ══════════════════════════════════════════
+function renderCategories() {
+  document.getElementById('catTbody').innerHTML = categories.map(c => {
+    const total = equipments.filter(e=>e.category===c.name).length;
+    const avail = equipments.filter(e=>e.category===c.name&&e.status==='AVAILABLE').length;
+    return `<tr>
+      <td><strong>${c.name}</strong></td>
+      <td style="color:var(--text2);font-size:13px">${c.description}</td>
+      <td><span class="badge badge-assigned">${total}</span></td>
+      <td><span class="badge badge-available">${avail}</span></td>
+      <td><button class="btn btn-danger btn-xs" onclick="deleteCat(${c.id})">🗑</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">Aucune catégorie</td></tr>`;
+}
+
+async function saveCat() {
+  const name = document.getElementById('cName').value.trim();
+  if(!name) { toast('Nom requis','error'); return; }
+  try {
+    await api('/categories', { method:'POST', body:JSON.stringify({ name, description: document.getElementById('cDesc').value.trim() }) });
+    toast('Catégorie créée ✅','success');
+    closeModal('modalCat');
+    await loadAllData();
+    renderCategories(); populateCategoryDropdowns();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+async function deleteCat(id) {
+  if(!confirm('Supprimer cette catégorie ?')) return;
+  try {
+    await api(`/categories/${id}`, { method:'DELETE' });
+    toast('Catégorie supprimée','info');
+    await loadAllData();
+    renderCategories(); populateCategoryDropdowns();
+  } catch(e) {
+    toast('Erreur: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════
+function renderStats() {
+  document.getElementById('sTotalOps').textContent      = historyLog.length;
+  document.getElementById('sActiveAssign').textContent  = assignments.filter(a=>a.status==='ACTIVE').length;
+  document.getElementById('sTotalMaint').textContent    = maintenances.length;
+  const open = maintenances.filter(m=>m.status!=='RESOLVED').length;
+  document.getElementById('sOpenMaint').textContent     = `Dont ${open} en cours`;
+  document.getElementById('sTotalReturn').textContent   = assignments.filter(a=>a.status==='RETURNED').length;
+
+  const condMap = {};
+  equipments.forEach(e=>{ condMap[e.condition]=(condMap[e.condition]||0)+1; });
+  const maxCond = Math.max(...Object.values(condMap),1);
+  const condColors = { 'Bon':'var(--green)', 'Usagé':'var(--orange)', 'Défaillant':'var(--red)' };
+  document.getElementById('statsConditionChart').innerHTML = '<div class="bar-chart">' +
+    Object.entries(condMap).map(([k,v])=>`<div class="bar-row">
+      <div class="bar-label">${k||'—'}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${v/maxCond*100}%;background:${condColors[k]||'var(--accent)'}"></div></div>
+      <div class="bar-val">${v}</div>
+    </div>`).join('') + '</div>';
+
+  const maintCount = {};
+  maintenances.forEach(m=>{ maintCount[m.equipment_id]=(maintCount[m.equipment_id]||0)+1; });
+  const top  = Object.entries(maintCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxT = Math.max(...top.map(([,v])=>v),1);
+  document.getElementById('statsTopMaint').innerHTML = top.length ? '<div class="bar-chart">' + top.map(([id,v])=>{
+    const eq=equipments.find(e=>e.id==id);
+    return `<div class="bar-row">
+      <div class="bar-label">${eq?.code||'#'+id}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${v/maxT*100}%;background:var(--red)"></div></div>
+      <div class="bar-val">${v}</div></div>`;
+  }).join('') + '</div>' : '<div style="color:var(--muted);font-size:13px">Aucune donnée</div>';
+}
+
+// ══════════════════════════════════════════
+// GLOBAL SEARCH
+// ══════════════════════════════════════════
+function globalSearchFn(q) {
+  if(!q) { equipFilter.search=''; renderEquipments(); return; }
+  equipFilter.search = q;
+  if(currentPage!=='equipments') showPage('equipments', document.querySelectorAll('.nav-item')[1]);
+  renderEquipments();
+}
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); editingId=null; }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); }));
+
+function handleTopAdd() {
+  const map = {
+    equipments: () => {
+      editingId = null;
+      document.getElementById('equipModalTitle').textContent = 'Ajouter un équipement';
+      ['eCode','eSerial','eBrand','eModel','eComment'].forEach(id=>document.getElementById(id).value='');
+      ['ePurchase','eWarranty'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('eCat').value=''; document.getElementById('eCondition').value='Bon'; document.getElementById('eStatus').value='AVAILABLE';
+      openModal('modalEquip');
+    },
+    assignments: () => {
+      document.getElementById('aEquip').innerHTML = equipments.filter(e=>e.status==='AVAILABLE').map(e=>`<option value="${e.id}">${e.code} — ${e.brand} ${e.model}</option>`).join('');
+      document.getElementById('aUser').innerHTML  = users.filter(u=>u.status).map(u=>`<option value="${u.id}">${u.full_name}</option>`).join('');
+      // Populate service & room from API data
+      const svcEl  = document.getElementById('aService');
+      const roomEl = document.getElementById('aRoom');
+      if(svcEl)  svcEl.innerHTML  = '<option value="">— Service —</option>' + services.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
+      if(roomEl) roomEl.innerHTML = '<option value="">— Salle —</option>'   + rooms.map(r=>`<option value="${r.name}">${r.name}</option>`).join('');
+      ['aReturn','aObs'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('aDate').value = new Date().toISOString().split('T')[0];
+      openModal('modalAssign');
+    },
+    maintenance: () => {
+      document.getElementById('mEquip').innerHTML = equipments.map(e=>`<option value="${e.id}">${e.code} — ${e.brand} ${e.model}</option>`).join('');
+      document.getElementById('mTech').innerHTML  = '<option value="">— Aucun —</option>'+users.filter(u=>u.role==='TECHNICIEN'&&u.status).map(u=>`<option value="${u.id}">${u.full_name}</option>`).join('');
+      ['mProblem','mSolution','mEnd'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('mStart').value  = new Date().toISOString().split('T')[0];
+      document.getElementById('mStatus').value = 'OPEN';
+      openModal('modalMaint');
+    },
+    users:      () => { ['uName','uEmail','uPass'].forEach(id=>document.getElementById(id).value=''); document.getElementById('uRole').value='BENEFICIAIRE'; openModal('modalUser'); },
+    categories: () => { document.getElementById('cName').value=''; document.getElementById('cDesc').value=''; openModal('modalCat'); },
+    dashboard:  () => toast('Naviguez vers une section pour ajouter du contenu','info'),
+    history:    () => toast('L\'historique est généré automatiquement','info'),
+    stats:      () => toast('Les statistiques se mettent à jour automatiquement','info'),
+  };
+  (map[currentPage] || (()=>{}))();
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// ══════════════════════════════════════════
+// AUTO LOGIN CHECK
+// ══════════════════════════════════════════
+(async () => {
+  if (token) {
+    try {
+      // Verify token is still valid by fetching users
+      const me = await api('/users');
+      if (me) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        await initApp();
+        return;
+      }
+    } catch(e) { /* token expired */ }
+  }
+  // Show login
+  document.getElementById('loginOverlay').style.display = 'flex';
+})();
+
+// ══════════════════════════════════════════════════════════════════
+// INIT — ROLE UI + DASHBOARD FROM API
+// ══════════════════════════════════════════════════════════════════
+async function initApp() {
+  const nameEl = document.getElementById('sideUser');
+  const roleEl = document.getElementById('sideRole');
+  const avatarEl = document.getElementById('sideAvatar');
+  if (currentUser) {
+    if (nameEl)   nameEl.textContent   = currentUser.fullName;
+    if (roleEl)   roleEl.textContent   = currentUser.role;
+    if (avatarEl) avatarEl.textContent = currentUser.fullName[0].toUpperCase();
+  }
+  applyRoleBasedUI();
+  await loadAllData();
+  await loadDashboardStats();
+  renderDashboard();
+  renderEquipments();
+  renderAssignments();
+  renderMaintenance();
+  renderHistory();
+  renderUsers();
+  renderCategories();
+  renderSuppliers();
+  renderServices();
+  renderRooms();
+  updateBadges();
+}
+
+// ── Role-based UI ─────────────────────────────────────────────────
+function applyRoleBasedUI() {
+  const role = currentUser ? currentUser.role : '';
+  const isAdmin = role === 'ADMIN';
+  const isGest  = role === 'GESTIONNAIRE';
+  const isTech  = role === 'TECHNICIEN';
+  const isBenef = role === 'BENEFICIAIRE';
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+  document.querySelectorAll('.gest-only').forEach(el => el.style.display = (isAdmin || isGest) ? '' : 'none');
+  document.querySelectorAll('.tech-only').forEach(el => el.style.display = (isAdmin || isGest || isTech) ? '' : 'none');
+  const addBtn = document.getElementById('topAddBtn');
+  if (addBtn) addBtn.style.display = isBenef ? 'none' : '';
+}
+
+// ── Dashboard stats from API ──────────────────────────────────────
+let dashStats = null;
+async function loadDashboardStats() {
+  try { dashStats = await api('/dashboard/stats'); } catch(e) { dashStats = null; }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PAGINATION HELPERS
+// ══════════════════════════════════════════════════════════════════
+const PAGE_SIZE = 15;
+let equipPage = 1;
+
+function renderPagination(containerId, total, currentPg, onChange) {
+  const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (totalPages <= 1) { el.innerHTML = ''; return; }
+  let btns = `<button class="page-btn" ${currentPg===1?'disabled':''} onclick="(${onChange.toString()})(${currentPg-1})">◀</button>`;
+  for (let p = 1; p <= totalPages; p++) {
+    if (p === 1 || p === totalPages || Math.abs(p - currentPg) <= 1) {
+      btns += `<button class="page-btn ${p===currentPg?'active':''}" onclick="(${onChange.toString()})(${p})">${p}</button>`;
+    } else if (Math.abs(p - currentPg) === 2) {
+      btns += `<span class="page-info">…</span>`;
+    }
+  }
+  btns += `<button class="page-btn" ${currentPg===totalPages?'disabled':''} onclick="(${onChange.toString()})(${currentPg+1})">▶</button>`;
+  btns += `<span class="page-info">${(currentPg-1)*PAGE_SIZE+1}–${Math.min(currentPg*PAGE_SIZE,total)} / ${total}</span>`;
+  el.innerHTML = btns;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// REFERENTIAL TABS
+// ══════════════════════════════════════════════════════════════════
+function switchRefTab(tab, el) {
+  document.querySelectorAll('.ref-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ref-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('refPanel-'+tab).classList.add('active');
+  // update top add button context
+  const map = { cat:'categories', sup:'suppliers', svc:'services', room:'rooms' };
+  currentRefTab = map[tab] || 'categories';
+}
+let currentRefTab = 'categories';
+
+// ══════════════════════════════════════════════════════════════════
+// SUPPLIERS CRUD
+// ══════════════════════════════════════════════════════════════════
+let editingSupId = null;
+function renderSuppliers() {
+  const tbody = document.getElementById('supTbody');
+  if (!tbody) return;
+  const isAdmin = currentUser && (currentUser.role==='ADMIN'||currentUser.role==='GESTIONNAIRE');
+  tbody.innerHTML = suppliers.map(s => `<tr>
+    <td><strong>${s.name}</strong></td>
+    <td class="mono" style="font-size:12px">${s.phone||'—'}</td>
+    <td class="mono" style="font-size:12px">${s.email||'—'}</td>
+    <td style="font-size:12px;color:var(--text2)">${s.address||'—'}</td>
+    <td class="gest-only"><div class="actions-cell">
+      <button class="btn btn-ghost btn-xs" onclick="editSupplier(${s.id})">✏️</button>
+      <button class="btn btn-danger btn-xs" onclick="deleteSupplier(${s.id})">🗑</button>
+    </div></td>
+  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">Aucun fournisseur</td></tr>';
+  document.querySelectorAll('.gest-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+}
+
+function editSupplier(id) {
+  const s = suppliers.find(x=>x.id===id); if (!s) return;
+  editingSupId = id;
+  document.getElementById('supModalTitle').textContent = 'Modifier le fournisseur';
+  document.getElementById('supName').value = s.name||'';
+  document.getElementById('supPhone').value = s.phone||'';
+  document.getElementById('supEmail').value = s.email||'';
+  document.getElementById('supAddress').value = s.address||'';
+  openModal('modalSupplier');
+}
+
+async function saveSupplier() {
+  const name = document.getElementById('supName').value.trim();
+  if (!name) { toast('Nom requis','error'); return; }
+  const body = {
+    name, phone: document.getElementById('supPhone').value.trim(),
+    email: document.getElementById('supEmail').value.trim(),
+    address: document.getElementById('supAddress').value.trim()
+  };
+  try {
+    if (editingSupId) {
+      await api(`/suppliers/${editingSupId}`, { method:'PUT', body:JSON.stringify(body) });
+      toast('Fournisseur mis à jour ✅','success');
+    } else {
+      await api('/suppliers', { method:'POST', body:JSON.stringify(body) });
+      toast('Fournisseur créé ✅','success');
+    }
+    editingSupId = null;
+    closeModal('modalSupplier');
+    await loadAllData();
+    renderSuppliers();
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+async function deleteSupplier(id) {
+  if (!confirm('Supprimer ce fournisseur ?')) return;
+  try {
+    await api(`/suppliers/${id}`, { method:'DELETE' });
+    toast('Fournisseur supprimé','info');
+    await loadAllData(); renderSuppliers();
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SERVICES CRUD
+// ══════════════════════════════════════════════════════════════════
+let editingSvcId = null;
+function renderServices() {
+  const tbody = document.getElementById('svcTbody');
+  if (!tbody) return;
+  const isAdmin = currentUser && (currentUser.role==='ADMIN'||currentUser.role==='GESTIONNAIRE');
+  tbody.innerHTML = services.map(s => {
+    const usrCount = users.filter(u => u.service === s.name).length;
+    return `<tr>
+      <td><strong>${s.name}</strong></td>
+      <td><span class="badge badge-assigned">${usrCount}</span></td>
+      <td class="gest-only"><div class="actions-cell">
+        <button class="btn btn-ghost btn-xs" onclick="editService(${s.id})">✏️</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteService(${s.id})">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:32px">Aucun service</td></tr>';
+  document.querySelectorAll('.gest-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+}
+
+function editService(id) {
+  const s = services.find(x=>x.id===id); if (!s) return;
+  editingSvcId = id;
+  document.getElementById('svcModalTitle').textContent = 'Modifier le service';
+  document.getElementById('svcName').value = s.name||'';
+  openModal('modalService');
+}
+
+async function saveService() {
+  const name = document.getElementById('svcName').value.trim();
+  if (!name) { toast('Nom requis','error'); return; }
+  try {
+    if (editingSvcId) {
+      await api(`/services/${editingSvcId}`, { method:'PUT', body:JSON.stringify({name}) });
+      toast('Service mis à jour ✅','success');
+    } else {
+      await api('/services', { method:'POST', body:JSON.stringify({name}) });
+      toast('Service créé ✅','success');
+    }
+    editingSvcId = null;
+    closeModal('modalService');
+    await loadAllData(); renderServices();
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+async function deleteService(id) {
+  if (!confirm('Supprimer ce service ?')) return;
+  try {
+    await api(`/services/${id}`, { method:'DELETE' });
+    toast('Service supprimé','info');
+    await loadAllData(); renderServices();
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ROOMS CRUD
+// ══════════════════════════════════════════════════════════════════
+let editingRoomId = null;
+function renderRooms() {
+  const tbody = document.getElementById('roomTbody');
+  if (!tbody) return;
+  const isAdmin = currentUser && (currentUser.role==='ADMIN'||currentUser.role==='GESTIONNAIRE');
+  tbody.innerHTML = rooms.map(r => {
+    const count = assignments.filter(a=>a.status==='ACTIVE'&&a.room===r.name).length;
+    return `<tr>
+      <td><strong>${r.name}</strong></td>
+      <td style="font-size:12px;color:var(--text2)">${r.location||'—'}</td>
+      <td><span class="badge badge-assigned">${count}</span></td>
+      <td class="gest-only"><div class="actions-cell">
+        <button class="btn btn-ghost btn-xs" onclick="editRoom(${r.id})">✏️</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteRoom(${r.id})">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">Aucune salle</td></tr>';
+  document.querySelectorAll('.gest-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+}
+
+function editRoom(id) {
+  const r = rooms.find(x=>x.id===id); if (!r) return;
+  editingRoomId = id;
+  document.getElementById('roomModalTitle').textContent = 'Modifier la salle';
+  document.getElementById('roomName').value = r.name||'';
+  document.getElementById('roomLocation').value = r.location||'';
+  openModal('modalRoom');
+}
+
+async function saveRoom() {
+  const name = document.getElementById('roomName').value.trim();
+  if (!name) { toast('Nom requis','error'); return; }
+  const body = { name, location: document.getElementById('roomLocation').value.trim() };
+  try {
+    if (editingRoomId) {
+      await api(`/rooms/${editingRoomId}`, { method:'PUT', body:JSON.stringify(body) });
+      toast('Salle mise à jour ✅','success');
+    } else {
+      await api('/rooms', { method:'POST', body:JSON.stringify(body) });
+      toast('Salle créée ✅','success');
+    }
+    editingRoomId = null;
+    closeModal('modalRoom');
+    await loadAllData(); renderRooms();
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+async function deleteRoom(id) {
+  if (!confirm('Supprimer cette salle ?')) return;
+  try {
+    await api(`/rooms/${id}`, { method:'DELETE' });
+    toast('Salle supprimée','info');
+    await loadAllData(); renderRooms();
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CHANGE PASSWORD
+// ══════════════════════════════════════════════════════════════════
+function checkPwdStrength() {
+  const pwd = document.getElementById('newPwd1').value;
+  const bar = document.getElementById('pwdStrengthBar');
+  if (!bar) return;
+  const strength = [pwd.length>=8, /[A-Z]/.test(pwd), /[0-9]/.test(pwd), /[^A-Za-z0-9]/.test(pwd)]
+    .filter(Boolean).length;
+  const colors = ['','var(--red)','var(--orange)','var(--orange)','var(--green)'];
+  bar.style.width = (strength*25)+'%'; bar.style.background = colors[strength];
+}
+
+async function saveChangePwd() {
+  const p1 = document.getElementById('newPwd1').value;
+  const p2 = document.getElementById('newPwd2').value;
+  if (!p1 || p1.length < 6) { toast('Mot de passe trop court (min. 6)','error'); return; }
+  if (p1 !== p2) { toast('Les mots de passe ne correspondent pas','error'); return; }
+  if (!currentUser) return;
+  try {
+    await api(`/users/${currentUser.id}`, {
+      method:'PUT',
+      body: JSON.stringify({ fullName: currentUser.fullName, email: currentUser.email, password: p1, roleId: null, status: true })
+    });
+    toast('Mot de passe modifié ✅','success');
+    closeModal('modalChangePwd');
+    document.getElementById('newPwd1').value = '';
+    document.getElementById('newPwd2').value = '';
+  } catch(e) { toast('Erreur: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// EXPORT PDF / EXCEL
+// ══════════════════════════════════════════════════════════════════
+function exportEquipPDF() {
+  const w = window.open('', '_blank');
+  const rows = equipments.map(e => `
+    <tr>
+      <td>${e.code}</td><td>${e.category}</td><td>${e.brand} ${e.model}</td>
+      <td>${e.serial||'—'}</td><td>${e.status}</td><td>${e.condition}</td>
+      <td>${e.purchase||'—'}</td><td>${e.warranty||'—'}</td>
+    </tr>`).join('');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Inventaire Équipements — ParcInfo</title>
+    <style>
+      body{font-family:Arial,sans-serif;font-size:11px;color:#333;margin:20px}
+      h1{font-size:16px;margin-bottom:4px}
+      .meta{font-size:10px;color:#666;margin-bottom:16px}
+      table{width:100%;border-collapse:collapse}
+      th{background:#1e3a5f;color:#fff;padding:6px 8px;text-align:left;font-size:10px}
+      td{padding:5px 8px;border-bottom:1px solid #eee}
+      tr:nth-child(even){background:#f9f9f9}
+      @media print{button{display:none}}
+    </style></head><body>
+    <h1>📋 Inventaire du Parc Informatique</h1>
+    <div class="meta">Généré le ${new Date().toLocaleDateString('fr-MA')} — ${equipments.length} équipements — ParcInfo EMSI</div>
+    <button onclick="window.print()" style="margin-bottom:12px;padding:6px 16px;background:#1e3a5f;color:#fff;border:none;border-radius:4px;cursor:pointer">🖨️ Imprimer / Enregistrer PDF</button>
+    <table><thead><tr><th>Code</th><th>Catégorie</th><th>Marque/Modèle</th><th>N° Série</th><th>Statut</th><th>État</th><th>Achat</th><th>Garantie</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    </body></html>`);
+  w.document.close();
+}
+
+function exportEquipExcel() {
+  const headers = ['Code Inventaire','Catégorie','Marque','Modèle','N° Série','Statut','État','Date Achat','Fin Garantie','Commentaire'];
+  const rows = equipments.map(e => [
+    e.code, e.category, e.brand, e.model, e.serial||'',
+    e.status, e.condition, e.purchase||'', e.warranty||'', e.comment||''
+  ]);
+  const csvContent = [headers, ...rows]
+    .map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))
+    .join('\n');
+  const blob = new Blob(['\uFEFF'+csvContent], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `inventaire_equipements_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('Export Excel téléchargé ✅','success');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// OVERRIDE renderEquipments to add pagination
+// ══════════════════════════════════════════════════════════════════
+// Pagination integrated directly into renderEquipments ✅
+
+// Patch handleTopAdd to support new ref tabs
+const _origHandleTopAdd = handleTopAdd;
+function handleTopAdd() {
+  if (currentPage === 'categories') {
+    const map2 = {
+      categories: ()=>{ document.getElementById('cName').value=''; document.getElementById('cDesc').value=''; openModal('modalCat'); },
+      suppliers: ()=>{ editingSupId=null; document.getElementById('supModalTitle').textContent='Ajouter un fournisseur'; ['supName','supPhone','supEmail','supAddress'].forEach(id=>document.getElementById(id).value=''); openModal('modalSupplier'); },
+      services: ()=>{ editingSvcId=null; document.getElementById('svcModalTitle').textContent='Ajouter un service'; document.getElementById('svcName').value=''; openModal('modalService'); },
+      rooms: ()=>{ editingRoomId=null; document.getElementById('roomModalTitle').textContent='Ajouter une salle'; ['roomName','roomLocation'].forEach(id=>document.getElementById(id).value=''); openModal('modalRoom'); },
+    };
+    (map2[currentRefTab]||map2.categories)();
+    return;
+  }
+  _origHandleTopAdd();
+}
+
+
+</script>
+</body>
